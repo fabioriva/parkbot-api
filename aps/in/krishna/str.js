@@ -61,8 +61,8 @@ export const inputs1 = [
   { addr: 'E7.1', label: 'FTJ2' },
   { addr: 'E7.2', label: 'FRE1' },
   { addr: 'E7.3', label: 'FRE2' },
-  { addr: 'E7.4', label: '' },
-  { addr: 'E7.5', label: '' },
+  { addr: 'E7.4', label: 'EOMR' },
+  { addr: 'E7.5', label: 'EZMR' },
   { addr: 'E7.6', label: '' },
   { addr: 'E7.7', label: '' }
 ]
@@ -154,8 +154,8 @@ export const outputs1 = [
   { addr: 'A4.2', label: 'SBK3' },
   { addr: 'A4.3', label: '' },
   { addr: 'A4.4', label: '' },
-  { addr: 'A4.5', label: 'RFID' },
-  { addr: 'A4.6', label: 'RFA' },
+  { addr: 'A4.5', label: 'SMAR' },
+  { addr: 'A4.6', label: 'SMBR' },
   { addr: 'A4.7', label: '' },
   { addr: 'A5.0', label: '' },
   { addr: 'A5.1', label: '' },
