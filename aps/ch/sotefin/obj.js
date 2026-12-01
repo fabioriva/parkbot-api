@@ -31,7 +31,19 @@ const al08 = new Alarms(generateAlarms(1, 64, str.ALARMS.slice(64, 128)), 8) // 
 const al09 = new Alarms(generateAlarms(1, 64, str.ALARMS.slice(64, 128)), 9) // SH5
 const al10 = new Alarms(generateAlarms(1, 64, str.ALARMS.slice(64, 128)), 10) // SH6
 const al11 = new Alarms(generateAlarms(1, 64, str.ALARMS.slice(64, 128)), 11) // SH7
-export const alarms = [al01, al02, al03, al04, al05, al06, al07, al08, al09, al10, al11]
+export const alarms = [
+  al01,
+  al02,
+  al03,
+  al04,
+  al05,
+  al06,
+  al07,
+  al08,
+  al09,
+  al10,
+  al11
+]
 
 // const inputs1 = generateBits('E', 0, 3, str.inputs1)
 // const inputs2 = generateBits('E', 100, 113, str.inputs2)
@@ -176,6 +188,70 @@ export const cards = generateCards(def)
 
 export const stalls = generateStalls(def)
 
+// export const map = {
+//   definitions: {
+//     cards: def.CARDS,
+//     stalls: def.STALLS,
+//     stallStatus: def.STALL_STATUS
+//   },
+//   levels: [
+//     {
+//       nr: 1,
+//       label: '4th Basement (P1)',
+//       min: 1,
+//       max: 70,
+//       stalls: stalls.slice(0, 70),
+//       elevators: [
+//         { id: 'el-1', label: 'VT1' },
+//         { id: 'el-2', label: 'VT2' },
+//         { id: 'el-3', label: 'VT3' },
+//         { id: 'el-4', label: 'VT4' }
+//       ]
+//     },
+//     {
+//       nr: 2,
+//       label: '3rd Basement (P2)',
+//       min: 71,
+//       max: 140,
+//       stalls: stalls.slice(70, 140),
+//       elevators: [
+//         { id: 'el-1', label: 'VT1' },
+//         { id: 'el-2', label: 'VT2' },
+//         { id: 'el-3', label: 'VT3' },
+//         { id: 'el-4', label: 'VT4' }
+//       ]
+//     },
+//     {
+//       nr: 3,
+//       label: '2nd Basement (P3)',
+//       min: 141,
+//       max: 210,
+//       stalls: stalls.slice(140, 210),
+//       elevators: [
+//         { id: 'el-1', label: 'VT1' },
+//         { id: 'el-2', label: 'VT2' },
+//         { id: 'el-3', label: 'VT3' },
+//         { id: 'el-4', label: 'VT4' }
+//       ]
+//     },
+//     {
+//       nr: 4,
+//       label: '1st Basement (P4)',
+//       min: 211,
+//       max: 229,
+//       stalls: stalls.slice(210, 229),
+//       elevators: [
+//         { id: 'el-2-p4', label: 'VT2' }
+//       ]
+//     }
+//   ],
+//   occupancy: [
+//     { id: 'busy', value: 0 },
+//     { id: 'free', value: 0 },
+//     { id: 'lock', value: 0 }
+//   ]
+// }
+
 export const map = {
   definitions: {
     cards: def.CARDS,
@@ -185,52 +261,59 @@ export const map = {
   levels: [
     {
       nr: 1,
-      label: '4th Basement (P1)',
+      label: 'Basement (-3)',
       min: 1,
-      max: 70,
-      stalls: stalls.slice(0, 70),
-      elevators: [
-        { id: 'el-1', label: 'VT1' },
-        { id: 'el-2', label: 'VT2' },
-        { id: 'el-3', label: 'VT3' },
-        { id: 'el-4', label: 'VT4' }
-      ]
+      max: 88,
+      stalls: stalls.slice(0, 88),
+      elevators
     },
     {
       nr: 2,
-      label: '3rd Basement (P2)',
-      min: 71,
-      max: 140,
-      stalls: stalls.slice(70, 140),
-      elevators: [
-        { id: 'el-1', label: 'VT1' },
-        { id: 'el-2', label: 'VT2' },
-        { id: 'el-3', label: 'VT3' },
-        { id: 'el-4', label: 'VT4' }
-      ]
+      label: 'Basement (-2)',
+      min: 89,
+      max: 176,
+      stalls: stalls.slice(88, 176),
+      elevators
     },
     {
       nr: 3,
-      label: '2nd Basement (P3)',
-      min: 141,
-      max: 210,
-      stalls: stalls.slice(140, 210),
-      elevators: [
-        { id: 'el-1', label: 'VT1' },
-        { id: 'el-2', label: 'VT2' },
-        { id: 'el-3', label: 'VT3' },
-        { id: 'el-4', label: 'VT4' }
-      ]
+      label: 'Basement (-1)',
+      min: 177,
+      max: 264,
+      stalls: stalls.slice(176, 264),
+      elevators
     },
     {
       nr: 4,
-      label: '1st Basement (P4)',
-      min: 211,
-      max: 229,
-      stalls: stalls.slice(210, 229),
-      elevators: [
-        { id: 'el-2-p4', label: 'VT2' }
-      ]
+      label: 'Level (+1)',
+      min: 265,
+      max: 329,
+      stalls: stalls.slice(264, 329),
+      elevators: elevators.filter((el) => el.id !== 'el-5')
+    },
+    {
+      nr: 5,
+      label: 'Level (+2)',
+      min: 330,
+      max: 395,
+      stalls: stalls.slice(329, 395),
+      elevators: elevators.filter((el) => el.id !== 'el-2' && el.id !== 'el-5')
+    },
+    {
+      nr: 6,
+      label: 'Level (+3)',
+      min: 396,
+      max: 473,
+      stalls: stalls.slice(395, 473),
+      elevators: elevators.filter((el) => el.id !== 'el-2' && el.id !== 'el-5')
+    },
+    {
+      nr: 7,
+      label: 'Level (+4)',
+      min: 474,
+      max: 558,
+      stalls: stalls.slice(473, 558),
+      elevators: elevators.filter((el) => el.id !== 'el-2' && el.id !== 'el-5')
     }
   ],
   occupancy: [
