@@ -112,4 +112,27 @@ export const REQ_PP = {
   wordLen: 0x02
 }
 
+export const MAX_ENTRY = 3
+export const REQ_ENTRY = {
+  area: 0x84,
+  dbNumber: DB_DATA,
+  start: 674,
+  amount: 4, // entry ID + card
+  wordLen: 0x02
+}
+// export const REQ_EXIT = {
+//   area: 0x84,
+//   dbNumber: DB_DATA,
+//   start: 498,
+//   amount: 4, // exit ID + card
+//   wordLen: 0x02
+// }
+export const REQ_ROLLBACK = {
+  area: 0x84,
+  dbNumber: DB_DATA,
+  start: 678,
+  amount: 4, // entry ID + card
+  wordLen: 0x02
+}
+
 export const STALLS_PP = 242
