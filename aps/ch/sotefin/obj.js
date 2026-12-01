@@ -271,57 +271,33 @@ export const map = {
       nr: 1,
       label: 'Basement (-3)',
       min: 1,
-      max: 88,
-      stalls: stalls.slice(0, 88),
+      max: 94,
+      stalls: stalls.slice(0, 94),
       elevators
     },
     {
       nr: 2,
       label: 'Basement (-2)',
-      min: 89,
-      max: 176,
-      stalls: stalls.slice(88, 176),
+      min: 95,
+      max: 188,
+      stalls: stalls.slice(94, 188),
       elevators
     },
     {
       nr: 3,
       label: 'Basement (-1)',
-      min: 177,
-      max: 264,
-      stalls: stalls.slice(176, 264),
+      min: 189,
+      max: 282,
+      stalls: stalls.slice(188, 282),
       elevators
     },
     {
       nr: 4,
       label: 'Level (+1)',
-      min: 265,
-      max: 329,
-      stalls: stalls.slice(264, 329),
-      elevators: elevators.filter((el) => el.id !== 'el-5')
-    },
-    {
-      nr: 5,
-      label: 'Level (+2)',
-      min: 330,
-      max: 395,
-      stalls: stalls.slice(329, 395),
-      elevators: elevators.filter((el) => el.id !== 'el-2' && el.id !== 'el-5')
-    },
-    {
-      nr: 6,
-      label: 'Level (+3)',
-      min: 396,
-      max: 473,
-      stalls: stalls.slice(395, 473),
-      elevators: elevators.filter((el) => el.id !== 'el-2' && el.id !== 'el-5')
-    },
-    {
-      nr: 7,
-      label: 'Level (+4)',
-      min: 474,
-      max: 558,
-      stalls: stalls.slice(473, 558),
-      elevators: elevators.filter((el) => el.id !== 'el-2' && el.id !== 'el-5')
+      min: 283,
+      max: 322,
+      stalls: stalls.slice(282, 322),
+      elevators: elevators.filter((el) => el.id === 'el-1' || el.id === 'el-3')
     }
   ],
   occupancy: [
