@@ -11,12 +11,12 @@ import { Main, Silomat } from '../../../models/View.js'
  * Action for step by step
  */
 const A0 = new PpActionDefinition('action-pp', merkers.find(b => b.addr === 'M7.5'), 10, 1, def.STALLS_PP, [
-  { id: 1, key: 'E', value: '0', tooltip: 'send SH to stall' },
-  { id: 2, key: 'D', value: '0', tooltip: 'send SH to stall + Silomat cycle' }
+  { id: 1, key: 'E', value: '0', tooltip: 'pp-send-sh-to-stall' },
+  { id: 2, key: 'D', value: '0', tooltip: 'pp-send-sh-to-stall-with-silomat-cycle' }
 ])
 
 const A1 = new PpActionDefinition('action-pp-reset', merkers.find(b => b.addr === 'M2.5'), 10, 1, def.STALLS_PP, [
-  { id: 1, key: 'A', value: '0', tooltip: 'reset PP' }
+  { id: 1, key: 'A', value: '0', tooltip: 'pp-reset' }
 ])
 
 const EN1 = inputs.find(b => b.addr === 'E1503.0')

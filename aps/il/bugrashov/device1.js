@@ -22,16 +22,16 @@ const lamps = [
  * Action for step by step
  */
 const A0 = new PpActionDefinition('action-pp', merkers.find(b => b.addr === 'M6.0'), 1, 1, 7, [
-  { id: 1, key: 'B', value: '1', tooltip: 'open barrier' },
-  { id: 2, key: 'B', value: '2', tooltip: 'close barrier' },
-  { id: 3, key: 'B', value: '3', tooltip: 'open door for entry' },
-  { id: 4, key: 'B', value: '4', tooltip: 'open door for exit' },
-  { id: 5, key: 'B', value: '5', tooltip: 'close door' },
-  { id: 6, key: 'F', value: '0', tooltip: 'send VT to level' }
+  { id: 1, key: 'B', value: '1', tooltip: 'pp-open-barrier' },
+  { id: 2, key: 'B', value: '2', tooltip: 'pp-close-barrier' },
+  { id: 3, key: 'B', value: '3', tooltip: 'pp-open-door-for-entry' },
+  { id: 4, key: 'B', value: '4', tooltip: 'pp-open-door-for-exit' },
+  { id: 5, key: 'B', value: '5', tooltip: 'pp-close-door' },
+  { id: 6, key: 'F', value: '0', tooltip: 'pp-send-vt-to-level' }
 ])
 
 const A1 = new PpActionDefinition('action-pp-reset', merkers.find(b => b.addr === 'M6.4'), 1, 1, 7, [
-  { id: 1, key: 'A', value: '0', tooltip: 'reset PP' }
+  { id: 1, key: 'A', value: '0', tooltip: 'pp-reset' }
 ])
 
 const EN1 = inputs.find(b => b.addr === 'E102.0')
