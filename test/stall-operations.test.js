@@ -113,6 +113,7 @@ function stallRecord (status, size = 1) {
 test('map updates preserve object identity, first card match and last matching stall', async () => {
   const stalls = generateStalls({ STALLS: 4 })
   const firstStall = stalls[0]
+  stalls[3].status = 124
   const cards = [{ nr: '123', status: 0 }, { nr: 123, status: 0 }, { nr: 123, status: 99 }, { nr: 124, status: 4 }]
   const buffer = Buffer.concat([stallRecord(123), stallRecord(-1), stallRecord(123)])
   assert.equal(await updateStalls(0, buffer, 10, cards, stalls), stalls)
@@ -120,7 +121,7 @@ test('map updates preserve object identity, first card match and last matching s
   assert.equal(firstStall.date, '1990-01-01T00:00:01.234Z')
   assert.deepEqual(cards.map(card => card.status), [0, 3, 99, 4])
   assert.equal(stalls[3].date, '1990-01-01T00:00:00.000Z')
-  assert.equal(stalls[3].status, 0)
+  assert.equal(stalls[3].status, 124)
 })
 
 test('map decoding supports a buffer prefix and padded records', async () => {

@@ -5,6 +5,7 @@ import test from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import vm from 'node:vm'
 import PlcConnection from '../lib/PlcConnection.js'
+import { generateStalls, occupancy, synchronizeCardStalls, updateStalls } from '../models/Stall.js'
 
 const root = process.env.PLC_TEST_ROOT || fileURLToPath(new URL('../', import.meta.url))
 const source = readFileSync(process.env.PLC_TEST_SOURCE || join(root, 'lib/Plc.js'), 'utf8')
@@ -88,6 +89,9 @@ function fixture () {
     updatePositions: decode,
     updateQueue: decode,
     updateAlarms: decode,
+    updateStalls,
+    occupancy,
+    synchronizeCardStalls,
     Buffer,
     performance: { now: () => now },
     setTimeout: (callback, delay) => timers.push({ callback, delay })
@@ -97,6 +101,7 @@ function fixture () {
     publish: (channel, buffer) => messages.push({ channel, data: JSON.parse(buffer.toString()) })
   }, { saveLog: async () => ({ operation: { id: 0 } }) }, {})
   const originalMain = plc.main.bind(plc)
+  const originalMap = plc.map.bind(plc)
   for (const method of ['alarms', 'cards', 'main', 'map']) {
     plc[method] = async () => { updates.push(method) }
   }
@@ -131,6 +136,7 @@ function fixture () {
     updates,
     tick,
     originalMain,
+    originalMap,
     setTime: value => { now = value },
     readCalls: () => readCalls
   }
@@ -334,6 +340,60 @@ test('canonical card-issued events refresh cards before saving; rollback does no
     assert.deepEqual(f.updates, expected)
     assert.equal(f.messages.at(-1).data.notification.operation.id, operation)
   }
+})
+
+function parkingFixture () {
+  const f = fixture()
+  f.def.STALL_LEN = 10
+  f.def.STALL_STATUS = { FREE: 0, LOCK: 999 }
+  f.def.MAP_READ = { area: 0x84, dbNumber: 510, start: 4, amount: 20, wordLen: 2 }
+  f.obj.stalls = generateStalls({ STALLS: 2 })
+  f.obj.cards = [{ nr: 12, status: 2 }, { nr: 18, status: 1 }, { nr: 999, status: 2 }]
+  f.obj.map.levels = [{ stalls: f.obj.stalls }]
+  return f
+}
+
+test('a full map refresh publishes cards with current stalls and clears stale assignments', async () => {
+  const f = parkingFixture()
+  await f.connect()
+  const buffer = Buffer.alloc(f.def.MAP_READ.amount)
+  buffer.writeInt16BE(12, 0)
+  buffer.writeInt16BE(999, f.def.STALL_LEN)
+  f.native.reads.push(buffer)
+
+  await f.originalMap(f.def, f.obj)
+
+  assert.equal(f.errors.length, 0)
+  assert.deepEqual(f.messages.map(({ channel }) => channel), ['aps/cards', 'aps/map'])
+  assert.deepEqual(f.messages[0].data.map(card => card.status), [1, 0, 0])
+  assert.deepEqual(f.messages[1].data.levels[0].stalls.map(stall => stall.status), [12, 999])
+})
+
+test('a single stall update publishes departure and preserves a move to a different stall', async () => {
+  const f = parkingFixture()
+  await f.connect()
+  f.obj.stalls[0].status = 12
+  f.obj.stalls[1].status = 12
+  f.obj.cards[1].status = 0
+  f.obj.cards[2].status = 0
+  const addresses = []
+  const readArea = f.native.ReadArea.bind(f.native)
+  f.native.ReadArea = (...args) => {
+    addresses.push(args[2])
+    readArea(...args)
+  }
+
+  f.native.reads.push(Buffer.alloc(10), Buffer.alloc(10))
+  await f.plc.stall(f.def, f.obj, 1)
+  assert.deepEqual(f.messages.map(({ channel }) => channel), ['aps/map'])
+  assert.equal(f.obj.cards[0].status, 2)
+
+  await f.plc.stall(f.def, f.obj, 2)
+  assert.deepEqual(addresses, [4, 14])
+  assert.equal(f.errors.length, 0)
+  assert.deepEqual(f.messages.map(({ channel }) => channel), ['aps/map', 'aps/cards', 'aps/map'])
+  assert.equal(f.messages[1].data[0].status, 0)
+  assert.equal(f.messages[2].data.levels[0].stalls[1].status, 0)
 })
 
 test('main handles PLC log write and history errors before completing', async () => {

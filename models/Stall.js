@@ -34,7 +34,7 @@ export const generateStalls = def => {
   return stalls
 }
 
-export async function updateStalls (start, buffer, offset, cards, stalls) {
+export async function updateStalls (start, buffer, offset, cards, stalls, stallStatus) {
   if (!Number.isInteger(start) || start < 0 || start > buffer.length ||
       !Number.isInteger(offset) || offset < MIN_STALL_DATA_BYTES) {
     throw new RangeError('Invalid stall buffer start or record size')
@@ -45,20 +45,35 @@ export async function updateStalls (start, buffer, offset, cards, stalls) {
   }
   if (count === 0) return stalls
 
-  const cardsByNumber = new Map()
-  for (const card of cards) {
-    // Preserve Array.find semantics if a number appears more than once.
-    if (!cardsByNumber.has(card.nr)) cardsByNumber.set(card.nr, card)
-  }
   for (let i = 0, byte = start; i < count; i++, byte += offset) {
-    const stall = stalls[i]
-    stall.update(buffer, byte)
-    const card = cardsByNumber.get(stall.status)
-    if (card !== undefined) {
-      card.status = stall.nr
+    stalls[i].update(buffer, byte)
+  }
+  synchronizeCardStalls(cards, stalls, stallStatus)
+  return stalls
+}
+
+export function synchronizeCardStalls (cards, stalls, stallStatus = {}) {
+  const reserved = new Set(Object.values(stallStatus))
+  const stallsByCard = new Map()
+  for (const stall of stalls) {
+    if (stall.status > 0 && !reserved.has(stall.status)) {
+      stallsByCard.set(stall.status, stall.nr)
     }
   }
-  return stalls
+
+  const seen = new Set()
+  let changed = false
+  for (const card of cards) {
+    // As with Array.find, update only the first card with a given number.
+    if (seen.has(card.nr)) continue
+    seen.add(card.nr)
+    const status = stallsByCard.get(card.nr) ?? 0
+    if (card.status !== status) {
+      card.status = status
+      changed = true
+    }
+  }
+  return changed
 }
 
 export const occupancy = (size, stalls, stallStatus) => {
