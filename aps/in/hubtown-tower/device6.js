@@ -39,6 +39,6 @@ const main = new Main(drives, [M2, M3])
 
 const views = [main]
 
-const device = new Device(5, 'U1', [], lamps, motors, views)
+const device = new Device(6, 'U2', [], lamps, motors, views)
 
 export default { device, drives, positions: [] }

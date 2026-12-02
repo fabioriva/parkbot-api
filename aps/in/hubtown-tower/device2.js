@@ -95,6 +95,6 @@ const main = new Main(drives, [M1, M2, M3])
 
 const views = [main, silomat]
 
-const device = new Device(1, 'EL1', [], lamps, motors, views)
+const device = new Device(2, 'EL2', [], lamps, motors, views)
 
 export default { device, drives, positions }

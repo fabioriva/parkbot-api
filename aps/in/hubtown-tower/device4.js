@@ -72,6 +72,6 @@ const garage = new Garage(
 
 const views = [garage]
 
-const device = new Device(3, 'E2', [], lamps, motors, views)
+const device = new Device(4, 'E2', [], lamps, motors, views)
 
 export default { device, drives, positions }
