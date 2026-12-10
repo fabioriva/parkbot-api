@@ -62,7 +62,7 @@ export const CARD_READ = {
 export const CARD_EDIT = {
   area: 0x84,
   dbNumber: DB_DATA,
-  start: 188,
+  start: 234,
   amount: 4,
   wordLen: 0x02
 }
@@ -76,35 +76,35 @@ export const MAP_READ = {
 export const MAP_EDIT = {
   area: 0x84,
   dbNumber: DB_DATA,
-  start: 184,
+  start: 230,
   amount: 4,
   wordLen: 0x02
 }
 export const QUEUE_DELETE = {
   area: 0x84,
   dbNumber: DB_DATA,
-  start: 192,
+  start: 238,
   amount: 4,
   wordLen: 0x02
 }
 export const REQ_0 = {
   area: 0x84,
   dbNumber: DB_DATA,
-  start: 196,
+  start: 242,
   amount: 2,
   wordLen: 0x02
 }
 export const REQ_1 = {
   area: 0x84,
   dbNumber: DB_DATA,
-  start: 198,
+  start: 244,
   amount: 2,
   wordLen: 0x02
 }
 export const REQ_2 = {
   area: 0x84,
   dbNumber: DB_DATA,
-  start: 200,
+  start: 246,
   amount: 2,
   wordLen: 0x02
 }
