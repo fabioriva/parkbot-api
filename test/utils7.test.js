@@ -72,3 +72,18 @@ test('WriteArea preserves native callback errors and synchronous exceptions', as
   const client = { WriteArea () { throw error } }
   await assert.rejects(WriteArea(client, 0x84, 6, 0, 4, 0x02, Buffer.alloc(4)), actual => actual === error)
 })
+
+test('Promise writes send only the bytes requested by amount and keep Snap7 errors', async () => {
+  const buffer = Buffer.of(1, 2, 3, 4, 5, 6)
+  const failure = Object.assign(new Error('Snap7 write failed'), { code: 123, bytesWritten: 2 })
+  let writes = 0
+  const client = {
+    async writeArea (...args) {
+      assert.deepEqual(args, [0x84, 6, 12, 0x04, Buffer.of(1, 2, 3, 4)])
+      writes++
+      if (writes === 2) throw failure
+    }
+  }
+  assert.equal(await WriteArea(client, 0x84, 6, 12, 2, 0x04, buffer), true)
+  await assert.rejects(WriteArea(client, 0x84, 6, 12, 2, 0x04, buffer), error => error === failure)
+})

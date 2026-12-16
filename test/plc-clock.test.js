@@ -29,13 +29,13 @@ for (const failure of [
     const plc = Object.create(PLC.prototype)
     plc.online = true
     plc.online_ = true
-    const connectionFailure = 12345
     const native = {
       ReadArea: (area, dbNumber, start, amount, wordLen, callback) => callback(failure.code, failure.data),
       Disconnect: t.mock.fn(() => true),
-      Connect: t.mock.fn(callback => callback(connectionFailure)),
-      ConnectTo: (...args) => args.at(-1)(null),
-      ErrorText: code => `Snap7 error ${code}`
+      ConnectTo: t.mock.fn((...args) => {
+        const [address, , , callback] = args
+        callback(address === def.PLC.ip ? 12345 : null)
+      })
     }
     plc.connection = new PlcConnection(native, { onUnavailable: () => { plc.online = false } })
     plc.client = plc.connection.client
@@ -64,7 +64,8 @@ for (const failure of [
     assert.equal(callbacks.length, 1)
 
     await callbacks.shift()()
-    assert.equal(native.Connect.mock.callCount(), 1)
+    assert.equal(native.ConnectTo.mock.callCount(), 2)
+    assert.equal(native.ConnectTo.mock.calls.at(-1).arguments[0], def.PLC.ip)
     assert.equal(callbacks.length, 1)
   })
 }

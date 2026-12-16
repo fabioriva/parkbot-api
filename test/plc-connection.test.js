@@ -224,3 +224,33 @@ test('a disconnect exception does not wedge subsequent connection attempts', asy
   await f.connection.connect()
   assert.equal(f.connection.connected, true)
 })
+
+test('Promise disconnect finishes before reconnect and rejects commands from the old session', async () => {
+  const events = []
+  const stopping = Promise.withResolvers()
+  const native = {
+    async connectTo (...args) { events.push(args) },
+    async disconnect () {
+      events.push('disconnect')
+      await stopping.promise
+    }
+  }
+  const connection = new PlcConnection(native)
+  const endpoint = ['simulated', 0, 1]
+  await connection.connectTo(...endpoint)
+  connection.markReady()
+  const command = connection.runCommand(() => assert.fail('Obsolete command ran'))
+  const rejected = assert.rejects(command, PlcUnavailableError)
+  const stopped = connection.disconnect()
+  const reconnected = connection.connectTo(...endpoint)
+  await rejected
+  await turn()
+  assert.deepEqual(events, [endpoint, 'disconnect'])
+  assert.equal(connection.state, 'disconnecting')
+
+  stopping.resolve()
+  assert.equal(await stopped, true)
+  assert.equal(await reconnected, true)
+  assert.deepEqual(events, [endpoint, 'disconnect', endpoint])
+  assert.equal(connection.ready, false)
+})

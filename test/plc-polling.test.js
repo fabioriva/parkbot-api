@@ -37,42 +37,32 @@ function fixture () {
     constructor () {
       this.reads = []
       this.connects = []
-      this.disconnectResult = true
       this.disconnects = 0
     }
 
-    ConnectTo (...args) {
-      if (this.initialError) throw this.initialError
-      queueMicrotask(() => args.at(-1)(null))
+    async connectTo (...args) {
+      assert.deepEqual(args, ['simulated', 0, 1])
+      const failure = this.connects.shift()
+      if (failure) throw failure
     }
 
-    Connect (callback) {
-      const result = this.connects.shift() ?? true
-      if (result instanceof Error) throw result
-      queueMicrotask(() => callback(result ? null : 12345))
-    }
-
-    Disconnect () {
+    async disconnect () {
       this.disconnects++
       if (this.disconnectError) throw this.disconnectError
-      return this.disconnectResult
     }
 
-    ErrorText (code) { return `Snap7 ${code}` }
-
-    ReadArea (area, dbNumber, start, amount, wordLen, callback) {
+    async readArea () {
       readCalls++
       const result = this.reads.shift() ?? clockBuffer()
-      queueMicrotask(() => Buffer.isBuffer(result) ? callback(null, result) : callback(result))
+      if (Buffer.isBuffer(result)) return result
+      throw Object.assign(new Error(`Snap7 ${result}`), { code: result })
     }
 
-    WriteArea (area, dbNumber, start, amount, wordLen, buffer, callback) {
-      queueMicrotask(() => callback(null))
-    }
+    async writeArea () {}
   }
   const decode = async () => {}
   const context = vm.createContext({
-    snap7: { S7Client: Client },
+    snap7: { S7Client: Client, errorText: code => `Snap7 ${code}` },
     PlcConnection,
     logger: {
       error: (...args) => errors.push(args),
@@ -257,7 +247,6 @@ test('disconnect failure still marks the PLC offline and allows retries', async 
     const f = fixture()
     await f.connect()
     f.native.reads.push(655470)
-    f.native.disconnectResult = false
     if (throws) f.native.disconnectError = new Error('Disconnect failed')
     f.plc.forever(f.def, f.obj)
     await f.tick()
@@ -269,7 +258,7 @@ test('disconnect failure still marks the PLC offline and allows retries', async 
 
 test('initial connection error still starts the retry loop', async () => {
   const f = fixture()
-  f.native.initialError = new Error('Initial connection failed')
+  f.native.connects.push(new Error('Initial connection failed'))
   await f.plc.run(f.def, f.obj)
   assert.equal(f.plc.online, false)
   assert.equal(f.timers.length, 1)
@@ -279,7 +268,7 @@ test('initial connection error still starts the retry loop', async () => {
 
 test('failed and throwing reconnect attempts do not stop subsequent cycles', async () => {
   const f = fixture()
-  f.native.connects.push(false, new Error('Reconnect failed'), true)
+  f.native.connects.push(Object.assign(new Error('Snap7 12345'), { code: 12345 }), new Error('Reconnect failed'))
   f.plc.forever(f.def, f.obj)
   await f.tick()
   assert.equal(f.messages.at(-1).data.comm, false)
@@ -377,10 +366,10 @@ test('a single stall update publishes departure and preserves a move to a differ
   f.obj.cards[1].status = 0
   f.obj.cards[2].status = 0
   const addresses = []
-  const readArea = f.native.ReadArea.bind(f.native)
-  f.native.ReadArea = (...args) => {
+  const readArea = f.native.readArea.bind(f.native)
+  f.native.readArea = (...args) => {
     addresses.push(args[2])
-    readArea(...args)
+    return readArea(...args)
   }
 
   f.native.reads.push(Buffer.alloc(10), Buffer.alloc(10))
@@ -405,7 +394,9 @@ test('main handles PLC log write and history errors before completing', async ()
     buffer.writeInt16BE(3, 30)
     f.native.reads.push(buffer)
     if (stage === 'write') {
-      f.native.WriteArea = (...args) => queueMicrotask(() => args.at(-1)(655470))
+      f.native.writeArea = async () => {
+        throw Object.assign(new Error('Snap7 655470'), { code: 655470 })
+      }
     } else {
       f.plc.history.saveLog = async () => { throw new Error('History failed') }
     }

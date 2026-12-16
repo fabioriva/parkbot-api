@@ -56,7 +56,7 @@ aggiornato il client. L'API risponde con `401` per credenziali invalide e con
 | --- | --- |
 | Runtime e linguaggio | Node.js e JavaScript con moduli ES |
 | API e aggiornamenti in tempo reale | uWebSockets.js, HTTP e WebSocket |
-| Comunicazione con i PLC | node-snap7 per PLC Siemens S7 |
+| Comunicazione con i PLC | snap7-node-addon-api per il driver Siemens S7 condiviso, node-snap7 per i driver specifici |
 | Messaggistica | MQTT nelle installazioni configurate |
 | Database | MongoDB |
 | Autenticazione e sessioni | Better Auth, integrato con Parkbot App |
@@ -94,8 +94,8 @@ await connection.runCommand(client => new PlcClockCommands({ client }).setClock(
 `run` permette le letture durante il caricamento; `runCommand` richiede che
 il PLC sia pronto. Le chiamate native vanno attese una per volta, prima di
 terminare la funzione; la funzione non deve richiamare la coda dall'interno.
-La connessione usa le callback native; una disconnessione attende la fine
-dell'operazione in corso e invalida le richieste ancora in attesa.
+La disconnessione attende la fine dell'operazione in corso, invalida le
+richieste ancora in attesa e completa la chiusura prima di una riconnessione.
 
 Il polling può leggere durante il caricamento iniziale. I comandi HTTP sono
 abilitati e `comm: true` viene pubblicato solo dopo il caricamento completo
