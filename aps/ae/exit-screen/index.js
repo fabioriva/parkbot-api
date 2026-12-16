@@ -2,7 +2,7 @@ import pino from 'pino'
 import * as uWS from 'uWebSockets.js'
 import * as def from './def.js'
 import Plc from './Plc.js'
-import { listen } from '../../../../lib/listen.js'
+import { listen } from '../../../lib/listen.js'
 
 const logger = pino()
 const log = (req) => logger.info({

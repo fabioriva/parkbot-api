@@ -10,7 +10,7 @@ const variants = [
   { name: 'KN left', entry: 'in/kn/left', aps: 'knl', port: 9015, database: true, databaseName: 'kn' },
   { name: 'KN right', entry: 'in/kn/right', aps: 'knr', port: 9016, database: true, databaseName: 'kn' },
   { name: 'Hotel Dante', entry: 'ch/hdante', aps: 'hdante', port: 9022, database: true, secondary: 'shuttle.run' },
-  { name: 'Daman display API', entry: 'ae/daman-n/api', aps: 'daman', port: 9100 },
+  { name: 'Daman exit screen', entry: 'ae/exit-screen', aps: 'daman', port: 9100 },
   { name: 'Bugrashov device API', entry: 'il/bugrashov/api', aps: 'bugrashov', port: 9100 }
 ]
 const modules = new Map([

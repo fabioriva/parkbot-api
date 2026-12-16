@@ -3,7 +3,7 @@
   "version": "1.9.0",
   "description": "parkbot backend",
   "scripts": {
-    "api": "nodemon aps/ae/daman-n/api/index.js",
+    "api": "nodemon aps/ae/exit-screen/index.js",
     "dev": "nodemon aps/in/hubtown-tower/index.js",
     "start": "NODE_ENV=production pm2 start aps/us/menloa/index.js --name api-menlo-a --max-memory-restart 128M",
     "test": "standard",
