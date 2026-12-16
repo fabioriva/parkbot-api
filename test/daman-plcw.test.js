@@ -6,14 +6,14 @@ const errors = []
 globalThis.damanPlcwTestLogger = { info () {}, error: (...args) => errors.push(args) }
 const hooks = registerHooks({
   resolve (specifier, context, nextResolve) {
-    if (context.parentURL?.endsWith('/aps/ae/daman/PlcW.js')) {
+    if (context.parentURL?.endsWith('/aps/ae/daman-n/PlcW.js')) {
       if (specifier === 'node-snap7') return { url: 'data:text/javascript,export default { S7Client: class {} }', shortCircuit: true }
       if (specifier === 'pino') return { url: 'data:text/javascript,export default () => globalThis.damanPlcwTestLogger', shortCircuit: true }
     }
     return nextResolve(specifier, context)
   }
 })
-const { default: PLC } = await import('../aps/ae/daman/PlcW.js')
+const { default: PLC } = await import('../aps/ae/daman-n/PlcW.js')
 hooks.deregister()
 
 const def = {

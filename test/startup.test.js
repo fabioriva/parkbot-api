@@ -6,11 +6,11 @@ const state = {}
 globalThis.apiStartupTest = state
 const variants = [
   { name: 'shared', aps: 'sample', port: 9000, database: true },
-  { name: 'Daman', entry: 'ae/daman', aps: 'daman-n', port: 9036, database: true, secondary: 'plcw.run' },
+  { name: 'Daman', entry: 'ae/daman-n', aps: 'daman-n', port: 9036, database: true, secondary: 'plcw.run' },
   { name: 'KN left', entry: 'in/kn/left', aps: 'knl', port: 9015, database: true, databaseName: 'kn' },
   { name: 'KN right', entry: 'in/kn/right', aps: 'knr', port: 9016, database: true, databaseName: 'kn' },
   { name: 'Hotel Dante', entry: 'ch/hdante', aps: 'hdante', port: 9022, database: true, secondary: 'shuttle.run' },
-  { name: 'Daman display API', entry: 'ae/daman/api', aps: 'daman', port: 9100 },
+  { name: 'Daman display API', entry: 'ae/daman-n/api', aps: 'daman', port: 9100 },
   { name: 'Bugrashov device API', entry: 'il/bugrashov/api', aps: 'bugrashov', port: 9100 }
 ]
 const modules = new Map([

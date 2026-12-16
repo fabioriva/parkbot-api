@@ -110,7 +110,7 @@ module.exports = {
     },
     {
       name: 'api-daman-n',
-      script: './aps/ae/daman/index.js',
+      script: './aps/ae/daman-n/index.js',
       cwd: './',
       max_memory_restart: '256M',
       node_args: '-r dotenv/config',
