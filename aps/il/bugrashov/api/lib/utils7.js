@@ -1,5 +1,3 @@
-import util from 'util'
-
 /**
  * Parameters:
  * days - number of days since 1990-1-1
@@ -16,38 +14,3 @@ export const getPlcDateTime = function getPlcDateTime (days, msec) {
   const d = new Date(1990, 0, 1, h, m, s, ms)
   return d.setDate(d.getDate() + days)
 }
-
-/** promisify snap7 I/O functions */
-
-export const readArea = util.promisify(
-  (client, area, dbNumber, start, amount, wordLen, callback) => {
-    client.ReadArea(
-      area,
-      dbNumber,
-      start,
-      amount,
-      wordLen,
-      function (err, s7data) {
-        if (err) return callback(err)
-        callback(err, s7data)
-      }
-    )
-  }
-)
-
-export const writeArea = util.promisify(
-  (client, area, dbNumber, start, amount, wordLen, buffer, callback) => {
-    client.WriteArea(
-      area,
-      dbNumber,
-      start,
-      amount,
-      wordLen,
-      buffer,
-      function (err) {
-        if (err) return callback(err)
-        callback(err, true)
-      }
-    )
-  }
-)

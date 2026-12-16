@@ -1,7 +1,6 @@
 import pino from 'pino'
 import querystring from 'querystring'
 import { /* readJson, */ sendJson, Message, MESG, SEVERITY } from './json.js'
-import { writeArea } from './utils7.js'
 
 const logger = pino()
 
@@ -57,8 +56,7 @@ class Router {
       const { area, dbNumber, start, amount, wordLen } = def.REQ_BAY
       const buffer = Buffer.allocUnsafe(amount)
       buffer.writeUInt16BE(bay, 0)
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
@@ -103,8 +101,7 @@ class Router {
       const { area, dbNumber, start, amount, wordLen } = def.REQ_HEIGHT
       const buffer = Buffer.allocUnsafe(amount)
       buffer.writeUInt16BE(id, 0)
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
@@ -191,8 +188,7 @@ class Router {
       const { area, dbNumber, start, amount, wordLen } = write
       const buffer = Buffer.allocUnsafe(amount)
       buffer.writeUInt16BE(card, 0)
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
@@ -245,14 +241,13 @@ class Router {
         return sendJson(res, new Message(SEVERITY.WARNING, MESG.BAY_NOT_READY))
       }
       const { area, dbNumber, start, amount, wordLen } = write
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
         amount,
         wordLen,
-        Buffer.from('0x01')
+        Buffer.of(1)
       )
       return sendJson(
         res,
@@ -299,14 +294,13 @@ class Router {
         return sendJson(res, new Message(SEVERITY.WARNING, MESG.BAY_NOT_READY))
       }
       const { area, dbNumber, start, amount, wordLen } = write
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
         amount,
         wordLen,
-        Buffer.from('0x01')
+        Buffer.of(1)
       )
       return sendJson(
         res,
@@ -358,8 +352,7 @@ class Router {
       const { area, dbNumber, start, amount, wordLen } = def.REQ_0
       const buffer = Buffer.allocUnsafe(amount)
       buffer.writeUInt16BE(card, 0)
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
@@ -412,14 +405,13 @@ class Router {
         return sendJson(res, new Message(SEVERITY.WARNING, MESG.BAY_NOT_READY))
       }
       const { area, dbNumber, start, amount, wordLen } = write
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
         amount,
         wordLen,
-        Buffer.from('0x01')
+        Buffer.of(1)
       )
       return sendJson(
         res,
@@ -466,14 +458,13 @@ class Router {
         return sendJson(res, new Message(SEVERITY.WARNING, MESG.BAY_NOT_READY))
       }
       const { area, dbNumber, start, amount, wordLen } = write
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
         amount,
         wordLen,
-        Buffer.from('0x01')
+        Buffer.of(1)
       )
       return sendJson(
         res,
@@ -520,14 +511,13 @@ class Router {
         return sendJson(res, new Message(SEVERITY.WARNING, MESG.BAY_NOT_READY))
       }
       const { area, dbNumber, start, amount, wordLen } = write
-      const response = await writeArea(
-        this.plc.client,
+      const response = await this.plc.writeArea(
         area,
         dbNumber,
         start,
         amount,
         wordLen,
-        Buffer.from('0x01')
+        Buffer.of(1)
       )
       return sendJson(
         res,

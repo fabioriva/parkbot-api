@@ -56,7 +56,7 @@ aggiornato il client. L'API risponde con `401` per credenziali invalide e con
 | --- | --- |
 | Runtime e linguaggio | Node.js e JavaScript con moduli ES |
 | API e aggiornamenti in tempo reale | uWebSockets.js, HTTP e WebSocket |
-| Comunicazione con i PLC | snap7-node-addon-api per il driver Siemens S7 condiviso, node-snap7 per i driver specifici |
+| Comunicazione con i PLC | snap7-node-addon-api per i PLC Siemens S7 |
 | Messaggistica | MQTT nelle installazioni configurate |
 | Database | MongoDB |
 | Autenticazione e sessioni | Better Auth, integrato con Parkbot App |

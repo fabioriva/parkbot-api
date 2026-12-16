@@ -1,5 +1,5 @@
 import pino from 'pino'
-import snap7 from 'node-snap7'
+import snap7 from 'snap7-node-addon-api'
 import PlcConnection from '../../../lib/PlcConnection.js'
 import { ReadArea } from '../../../lib/utils7.js'
 
@@ -19,9 +19,7 @@ class PLC {
   async error (e) {
     this.online = false
     await this.connection.disconnect()
-    typeof e === 'number'
-      ? logger.error({ code: e }, this.client.ErrorText(e))
-      : logger.error(e)
+    logger.error(e)
   }
 
   async read (def, obj) {
@@ -56,10 +54,9 @@ class PLC {
         if (this.online) {
           await this.read(def, obj)
         } else {
-          this.online = await this.connection.connect()
-          this.online
-            ? logger.info('Connected to PLC %s', def.PLC.ip)
-            : logger.info('Connecting to PLC %s ...', def.PLC.ip)
+          const { ip, rack, slot } = def.PLC
+          this.online = await this.connection.connectTo(ip, rack, slot)
+          if (this.online) logger.info('Connected to PLC %s', ip)
         }
       } catch (e) {
         await this.error(e)

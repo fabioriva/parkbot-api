@@ -1,13 +1,15 @@
 import { EventEmitter } from 'events'
 import net from 'net'
 import pino from 'pino'
-import snap7 from 'node-snap7'
-import { getPlcDateTime, readArea } from './utils7.js'
+import snap7 from 'snap7-node-addon-api'
+import PlcConnection from '../../../../../lib/PlcConnection.js'
+import { WriteArea } from '../../../../../lib/utils7.js'
+import { getPlcDateTime } from './utils7.js'
 import { updateBays } from '../models/Bay.js'
 import { updateBits } from '../models/Bit.js'
 import { updateDevices } from '../models/Device.js'
 import { updateQueue } from '../models/Queue.js'
-import { updateStalls, occupancy } from '../models/Stall.js'
+import { updateStalls } from '../models/Stall.js'
 
 const logger = pino()
 
@@ -34,113 +36,87 @@ class Log {
 class PLC extends EventEmitter {
   constructor (plc) {
     super()
-    this.client = new snap7.S7Client()
-    this.online = false
+    this.connection = new PlcConnection(new snap7.S7Client(), {
+      onDisconnectError: error => logger.error({ err: error }, 'PLC disconnect failed')
+    })
     this.params = plc
   }
 
-  async error (e) {
-    this.online = !this.client.Disconnect()
-    isNaN(e) ? logger.error(e) : logger.error(this.client.ErrorText(e))
+  async writeArea (area, dbNumber, start, amount, wordLen, buffer) {
+    try {
+      return await this.connection.run(client => WriteArea(client, area, dbNumber, start, amount, wordLen, buffer))
+    } catch (error) {
+      logger.error(error)
+      return false
+    }
   }
 
   async data (def, obj) {
-    try {
-      const { area, dbNumber, start, amount, wordLen } = def.DATA_READ
-      const buffer = await readArea(
-        this.client,
-        area,
-        dbNumber,
-        start,
-        amount,
-        wordLen
+    const { area, dbNumber, start, amount, wordLen } = def.DATA_READ
+    const buffer = await this.connection.run(client => client.readArea(area, dbNumber, start, amount, wordLen))
+    await Promise.all([
+      updateBays(def.DB_DATA_INIT_BAY, buffer, def.BAY_OFFSET, obj.bays),
+      updateBits(def.DB_DATA_INIT_MB, buffer, obj.mb),
+      updateDevices(
+        def.DB_DATA_INIT_DEVICE,
+        buffer,
+        def.DEVICE_OFFSET,
+        obj.devices
+      ),
+      updateQueue(
+        def.DB_DATA_INIT_QUEUE,
+        buffer,
+        def.QUEUE_OFFSET,
+        obj.queue
       )
-      await Promise.all([
-        updateBays(def.DB_DATA_INIT_BAY, buffer, def.BAY_OFFSET, obj.bays),
-        updateBits(def.DB_DATA_INIT_MB, buffer, obj.mb),
-        updateDevices(
-          def.DB_DATA_INIT_DEVICE,
-          buffer,
-          def.DEVICE_OFFSET,
-          obj.devices
-        ),
-        updateQueue(
-          def.DB_DATA_INIT_QUEUE,
-          buffer,
-          def.QUEUE_OFFSET,
-          obj.queue
-        )
-      ])
-      obj.next.bay = buffer.readInt16BE(def.DB_DATA_INIT_NEXT)
-      obj.next.message = buffer.readInt16BE(def.DB_DATA_INIT_NEXT + 2)
-      //
-      obj.map.occupancy = {
-        total: 224,
-        available: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 0),
-        high: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 2),
-        medium: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 4),
-        low: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 6)
-      }
-    } catch (e) {
-      this.error(e)
-    } finally {
-      // obj.bays.forEach((b, i) => b.update(obj.mb[i]))
+    ])
+    obj.next.bay = buffer.readInt16BE(def.DB_DATA_INIT_NEXT)
+    obj.next.message = buffer.readInt16BE(def.DB_DATA_INIT_NEXT + 2)
+    //
+    obj.map.occupancy = {
+      total: 224,
+      available: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 0),
+      high: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 2),
+      medium: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 4),
+      low: buffer.readInt16BE(def.DB_DATA_INIT_SCREEN + 6)
     }
   }
 
   async map (def, obj) {
     if (def.MAP_READ !== undefined) {
-      try {
-        const { area, dbNumber, start, amount, wordLen } = def.MAP_READ
-        const buffer = await readArea(
-          this.client,
-          area,
-          dbNumber,
-          start,
-          amount,
-          wordLen
-        )
-        const stalls = await updateStalls(0, buffer, def.STALL_LEN, obj.stalls)
-        // const stalls = await updateStalls(0, buffer, def.STALL_LEN, obj.cards, obj.stalls)
-        // const data = occupancy(0, stalls, def.STALL_STATUS)
-        // obj.map.occupancy = data
-        // this.publish('aps/map', obj.map)
-      } catch (e) {
-        this.error(e)
-      }
+      const { area, dbNumber, start, amount, wordLen } = def.MAP_READ
+      const buffer = await this.connection.run(client => client.readArea(area, dbNumber, start, amount, wordLen))
+      await updateStalls(0, buffer, def.STALL_LEN, obj.stalls)
     }
   }
 
   async run (def, obj) {
     try {
-      this.online = this.client.ConnectTo(
-        this.params.ip,
-        this.params.rack,
-        this.params.slot
-      )
-      // await this.alarms(def, obj);
-      // await this.cards(def, obj);
-      // await this.map(def, obj);
+      const { ip, rack, slot } = this.params
+      await this.connection.connectTo(ip, rack, slot)
+    } catch (error) {
+      logger.error(error)
+    } finally {
       this.forever(def, obj)
-      // this.log(def, obj);
-    } catch (e) {
-      this.error(e)
     }
   }
 
   forever (def, obj) {
     setTimeout(async () => {
-      // console.log(this.online)
-      if (this.online) {
-        await this.data(def, obj)
-        await this.map(def, obj)
-      } else {
-        this.online = this.client.Connect()
-        this.online
-          ? logger.info('Connected to PLC %s', this.params.ip)
-          : logger.info('Connecting to PLC %s ...', this.params.ip)
+      try {
+        if (this.connection.connected) {
+          await this.data(def, obj)
+          await this.map(def, obj)
+        } else {
+          const { ip, rack, slot } = this.params
+          if (await this.connection.connectTo(ip, rack, slot)) logger.info('Connected to PLC %s', ip)
+        }
+      } catch (error) {
+        await this.connection.disconnect()
+        logger.error(error)
+      } finally {
+        this.forever(def, obj)
       }
-      this.forever(def, obj)
     }, this.params.polling_time)
   }
 
