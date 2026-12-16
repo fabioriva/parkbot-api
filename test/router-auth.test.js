@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import test from 'node:test'
 import { createAuthorizer } from '../lib/authorization.js'
+import { createPartnerAuthorizer, generatePartnerToken, hashPartnerToken } from '../lib/partner-tokens.js'
 import PlcConnection from '../lib/PlcConnection.js'
 import { generateQueue } from '../models/Queue.js'
 import * as menloaDef from '../aps/us/menloa/def.js'
@@ -9,6 +10,7 @@ import * as menloaDef from '../aps/us/menloa/def.js'
 const state = { session: null, subscription: null, writes: 0, databaseFailure: false }
 globalThis.routerAuthTest = {
   state,
+  authorizePartner: createPartnerAuthorizer(async hash => state.partnerToken?.tokenHash === hash ? state.partnerToken : null),
   authorize: createAuthorizer({
     getSession: async () => state.session,
     findSubscription: async () => {
@@ -20,7 +22,7 @@ globalThis.routerAuthTest = {
 const imports = registerHooks({
   resolve (specifier, context, nextResolve) {
     if (context.parentURL?.endsWith('/lib/Router.js')) {
-      if (specifier === './auth.js') return { url: 'data:text/javascript,export const authorize = globalThis.routerAuthTest.authorize', shortCircuit: true }
+      if (specifier === './auth.js') return { url: 'data:text/javascript,export const { authorize, authorizePartner } = globalThis.routerAuthTest', shortCircuit: true }
     }
     return nextResolve(specifier, context)
   }
@@ -104,6 +106,50 @@ test('HTTP routes distinguish missing credentials, forbidden operations and serv
   state.databaseFailure = true
   assert.equal((await call(map)).status, '500 Internal Server Error')
   state.databaseFailure = false
+})
+
+test('partner credentials grant only the enabled GET routes for their assigned APS', async () => {
+  state.session = null
+  state.writes = 0
+  const token = generatePartnerToken()
+  state.partnerToken = {
+    tokenHash: hashPartnerToken(token),
+    aps: ['avigail'],
+    expiresAt: new Date(Date.now() + 60_000),
+    revokedAt: null
+  }
+  const authorization = 'Bearer ' + token
+  const card = { nr: 1, status: 42, code: '123', uid: 'AABBCC' }
+  const handlers = routes({
+    history: { getRecentActivity: async () => [], getOperations: async () => ({}) },
+    obj: { cards: [card], devices: [], overview: { exitQueue: [] }, racks: [{ rack: { nr: 1 } }] }
+  })
+  const allowed = ['/cards', '/dashboard', '/map', '/racks', '/racks/:id']
+  for (const [route, handler] of handlers) {
+    if (route === 'get /*') continue
+    const permitted = allowed.some(path => route === 'get /api/aps/avigail' + path)
+    const res = await call(handler, authorization)
+    assert.equal(res.status, permitted ? '200 OK' : '403 Forbidden', route)
+  }
+  assert.equal(state.writes, 0)
+
+  const cards = handlers.get('get /api/aps/avigail/cards')
+  assert.deepEqual((await call(cards, authorization)).body, [{ nr: 1, status: 42 }])
+  const unassigned = routes({ def: { APS: 'other-aps' } }).get('get /api/aps/other-aps/map')
+  assert.equal((await call(unassigned, authorization)).status, '403 Forbidden')
+  assert.equal((await call(cards, 'Bearer ' + generatePartnerToken())).status, '401 Unauthorized')
+
+  state.partnerToken.revokedAt = new Date()
+  assert.equal((await call(cards, authorization)).status, '401 Unauthorized')
+  state.partnerToken.revokedAt = null
+  state.partnerToken.expiresAt = new Date()
+  assert.equal((await call(cards, authorization)).status, '401 Unauthorized')
+
+  state.session = { user: { email: 'user@example.test', emailVerified: true } }
+  state.subscription = { aps: ['avigail'], role: 'valet' }
+  assert.deepEqual((await call(cards)).body, [card])
+  assert.equal((await call(cards, authorization)).status, '401 Unauthorized')
+  assert.equal((await call(handlers.get('get /api/aps/avigail/racks'))).status, '403 Forbidden')
 })
 
 test('malformed and oversized JSON produce 400 and 413 without PLC writes', async () => {

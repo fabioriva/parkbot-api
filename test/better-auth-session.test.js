@@ -4,15 +4,21 @@ import test from 'node:test'
 import { memoryAdapter } from 'better-auth/adapters/memory'
 import { serializeSignedCookie } from 'better-call'
 import { AuthorizationError } from '../lib/authorization.js'
+import { generatePartnerToken, hashPartnerToken, PARTNER_TOKEN_COLLECTION } from '../lib/partner-tokens.js'
 import { authenticatedWebSocket } from '../lib/websocket-auth.js'
 
 // Exercise the real lib/auth.js and Better Auth. Only MongoDB storage is replaced.
 const database = { user: [], session: [], account: [], verification: [] }
 const state = { subscription: null }
 const db = {
-  collection: () => ({
-    find: () => ({ limit: () => ({ toArray: async () => state.subscription ? [state.subscription] : [] }) })
-  })
+  collection (name) {
+    if (name === PARTNER_TOKEN_COLLECTION) {
+      return { findOne: async ({ tokenHash }) => state.partnerToken?.tokenHash === tokenHash ? state.partnerToken : null }
+    }
+    return {
+      find: () => ({ limit: () => ({ toArray: async () => state.subscription ? [state.subscription] : [] }) })
+    }
+  }
 }
 globalThis.betterAuthSessionTest = { database, memoryAdapter, db }
 const hooks = registerHooks({
@@ -33,7 +39,7 @@ process.env.BETTER_AUTH_SECRET = secret
 process.env.BETTER_AUTH_URL = 'https://sotefinservice.com'
 process.env.MONGODB_URI = 'mongodb://127.0.0.1:27017/unused-test-only'
 process.env.TWO_FACTOR = 'disabled'
-const { auth, checkAuth, authorize } = await import('../lib/auth.js')
+const { auth, checkAuth, authorize, authorizePartner } = await import('../lib/auth.js')
 hooks.deregister()
 
 function seedSession () {
@@ -71,6 +77,22 @@ test('real sessions enforce live subscriptions and session revocation', async ()
   await assert.rejects(authorize(headers, 'daman-n', 'exit'), error => error.status === 403)
   database.session = []
   await assert.rejects(authorize(headers, 'daman-n', 'exit'), error => error.status === 401)
+})
+
+test('partner credentials use the token collection and are not Better Auth sessions', async () => {
+  const token = generatePartnerToken()
+  state.partnerToken = {
+    tokenHash: hashPartnerToken(token),
+    aps: ['daman-n'],
+    expiresAt: new Date(Date.now() + 60_000),
+    revokedAt: null
+  }
+  await authorizePartner(token, 'daman-n')
+  const headers = { authorization: 'Bearer ' + token }
+  assert.equal(await checkAuth(headers), null)
+  await assert.rejects(authorize(headers, 'daman-n', 'read'), { status: 401 })
+  const session = seedSession()
+  await assert.rejects(authorizePartner(session.authorization.slice('Bearer '.length), 'daman-n'), { status: 401 })
 })
 
 test('WebSocket protocol authentication uses real sessions and closes after revocation', async t => {

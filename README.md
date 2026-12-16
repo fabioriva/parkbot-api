@@ -30,6 +30,26 @@ al servizio, ai dati o agli impianti dei clienti.
 
 Per informazioni commerciali e attivazione, contattare [Sotefin SA](https://www.sotefin.com).
 
+### Accesso HTTP per i partner
+
+I partner usano l'header `Authorization: Bearer <token>` via HTTPS. Le rotte
+abilitate sono `GET` sotto `/api/aps/<aps>` con suffisso `/cards`, `/dashboard`,
+`/map`, `/racks` o `/racks/:id`. La risposta partner di `/cards` omette PIN e
+UID. Per abilitare un'altra lettura usare `partnerGet` nel router.
+
+Eseguire lo script con la stessa `MONGODB_URI` dell'API.
+
+```bash
+node bin/partner-tokens.js issue partner-demo 2030-01-01 daman-n daman-s
+node bin/partner-tokens.js revoke ID_TOKEN
+```
+
+La data di scadenza decorre dalle 00:00 UTC del giorno indicato. L'emissione
+mostra ID e token. Conservare il token come segreto e usare l'ID per revocarlo.
+Per la rotazione, emettere un nuovo token e revocare il precedente dopo aver
+aggiornato il client. L'API risponde con `401` per credenziali invalide e con
+`403` se l'impianto o la rotta sono fuori autorizzazione.
+
 ## 🛠️ Stack tecnologico
 
 | Ambito | Tecnologie |
