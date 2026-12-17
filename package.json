@@ -1,6 +1,6 @@
 {
   "name": "parkbot-api",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "description": "parkbot backend",
   "scripts": {
     "api": "nodemon aps/ae/exit-screen/index.js",
